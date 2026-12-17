@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qiluo.system.mapper.SysScheduledTaskLogMapper">
+
+	<resultMap type="SysScheduledTaskLog" id="SysScheduledTaskLogResult">
+		<id     property="logId"         column="log_id"         />
+		<result property="taskId"        column="task_id"        />
+		<result property="taskKey"       column="task_key"       />
+		<result property="taskName"      column="task_name"      />
+		<result property="nodeId"        column="node_id"        />
+		<result property="runId"         column="run_id"         />
+		<result property="triggerSource" column="trigger_source" />
+		<result property="fireTime"      column="fire_time"      />
+		<result property="endTime"       column="end_time"       />
+		<result property="durationMs"    column="duration_ms"    />
+		<result property="outcome"       column="outcome"        />
+		<result property="skipCode"      column="skip_code"      />
+		<result property="msg"           column="msg"            />
+		<result property="logTime"       column="log_time"       />
+	</resultMap>
+
+	<insert id="insertTaskLog" parameterType="SysScheduledTaskLog">
+		insert into sys_scheduled_task_log (
+			task_id, task_key, task_name, node_id, run_id, trigger_source,
+			fire_time, end_time, duration_ms, outcome, skip_code, msg, log_time
+		) values (
+			#{taskId}, #{taskKey}, #{taskName}, #{nodeId}, #{runId}, #{triggerSource},
+			#{fireTime}, #{endTime}, #{durationMs}, #{outcome}, #{skipCode}, #{msg}, sysdate()
+		)
+	</insert>
+
+	<sql id="selectTaskLogVo">
+		select log_id, task_id, task_key, task_name, node_id, run_id, trigger_source,
+		       fire_time, end_time, duration_ms, outcome, skip_code, msg, log_time
+		from sys_scheduled_task_log
+	</sql>
+
+	<select id="selectTaskLogList" parameterType="SysScheduledTaskLog" resultMap="SysScheduledTaskLogResult">
+		<include refid="selectTaskLogVo"/>
+		<where>
+			<if test="taskKey != null and taskKey != ''">
+				AND task_key = #{taskKey}
+			</if>
+			<if test="outcome != null and outcome != ''">
+				AND outcome = #{outcome}
+			</if>
+			<if test="triggerSource != null and triggerSource != ''">
+				AND trigger_source = #{triggerSource}
+			</if>
+		</where>
+		order by log_id desc
+	</select>
+
+	<update id="cleanTaskLog">
+		truncate table sys_scheduled_task_log
+	</update>
+
+	<delete id="deleteTaskLogBefore" parameterType="java.util.Date">
+		delete from sys_scheduled_task_log where log_time &lt; #{cutoff}
+	</delete>
+
+</mapper>

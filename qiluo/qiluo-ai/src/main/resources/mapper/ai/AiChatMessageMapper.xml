@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qiluo.ai.mapper.AiChatMessageMapper">
+
+	<resultMap type="AiChatMessage" id="AiChatMessageResult">
+		<id     property="messageId"     column="message_id"     />
+		<result property="sessionId"     column="session_id"     />
+		<result property="role"          column="role"           />
+		<result property="content"       column="content"        />
+		<result property="thinking"      column="thinking"       />
+		<result property="thinkingDepth" column="thinking_depth" />
+		<result property="modelName"     column="model_name"     />
+		<result property="totalTokens"   column="total_tokens"   />
+		<result property="createTime"    column="create_time"    />
+	</resultMap>
+
+	<sql id="selectMessageVo">
+        select message_id, session_id, role, content, thinking, thinking_depth, model_name, total_tokens, create_time
+        from ai_chat_message
+    </sql>
+
+	<select id="selectMessageListBySessionId" resultMap="AiChatMessageResult">
+		<include refid="selectMessageVo"/>
+		where session_id = #{sessionId}
+		order by message_id desc
+		limit #{limit}
+	</select>
+
+	<insert id="insertMessage" parameterType="AiChatMessage" useGeneratedKeys="true" keyProperty="messageId">
+		insert into ai_chat_message(
+			<if test="sessionId != null">session_id,</if>
+			<if test="role != null and role != ''">role,</if>
+			<if test="content != null">content,</if>
+			<if test="thinking != null">thinking,</if>
+			<if test="thinkingDepth != null and thinkingDepth != ''">thinking_depth,</if>
+			<if test="modelName != null and modelName != ''">model_name,</if>
+			<if test="totalTokens != null">total_tokens,</if>
+			create_time
+		)values(
+			<if test="sessionId != null">#{sessionId},</if>
+			<if test="role != null and role != ''">#{role},</if>
+			<if test="content != null">#{content},</if>
+			<if test="thinking != null">#{thinking},</if>
+			<if test="thinkingDepth != null and thinkingDepth != ''">#{thinkingDepth},</if>
+			<if test="modelName != null and modelName != ''">#{modelName},</if>
+			<if test="totalTokens != null">#{totalTokens},</if>
+			sysdate()
+		)
+	</insert>
+
+	<delete id="deleteMessageBySessionIds" parameterType="Long">
+		delete from ai_chat_message where session_id in
+		<foreach collection="array" item="sessionId" open="(" separator="," close=")">
+			#{sessionId}
+		</foreach>
+	</delete>
+
+	<delete id="deleteMessageBefore" parameterType="java.util.Date">
+		delete from ai_chat_message where create_time &lt; #{cutoff}
+	</delete>
+
+	<select id="selectMessageCount" resultType="int">
+		select count(1) from ai_chat_message
+	</select>
+
+</mapper>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qiluo.ai.mapper.AiModelConfigMapper">
+
+	<resultMap type="AiModelConfig" id="AiModelConfigResult">
+		<id     property="modelId"          column="model_id"          />
+		<result property="configKey"        column="config_key"        />
+		<result property="modelName"        column="model_name"        />
+		<result property="provider"         column="provider"          />
+		<result property="baseUrl"          column="base_url"          />
+		<result property="apiKey"           column="api_key"           />
+		<result property="model"            column="model"             />
+		<result property="systemPrompt"     column="system_prompt"     />
+		<result property="temperature"      column="temperature"       />
+		<result property="maxTokens"        column="max_tokens"        />
+		<result property="maxMessages"      column="max_messages"      />
+		<result property="timeoutSeconds"   column="timeout_seconds"   />
+		<result property="supportsThinking" column="supports_thinking" />
+		<result property="isDefault"        column="is_default"        />
+		<result property="status"           column="status"            />
+		<result property="createBy"         column="create_by"         />
+		<result property="createTime"       column="create_time"       />
+		<result property="updateBy"         column="update_by"         />
+		<result property="updateTime"       column="update_time"       />
+		<result property="remark"           column="remark"            />
+	</resultMap>
+
+	<sql id="selectModelConfigVo">
+        select model_id, config_key, model_name, provider, base_url, api_key, model, system_prompt, temperature, max_tokens, max_messages, timeout_seconds, supports_thinking, is_default, status, create_by, create_time, update_by, update_time, remark
+        from ai_model_config
+    </sql>
+
+	<select id="selectModelConfigList" parameterType="AiModelConfig" resultMap="AiModelConfigResult">
+		<include refid="selectModelConfigVo"/>
+		<where>
+			<if test="configKey != null and configKey != ''">
+				AND config_key like concat('%', #{configKey}, '%')
+			</if>
+			<if test="modelName != null and modelName != ''">
+				AND model_name like concat('%', #{modelName}, '%')
+			</if>
+			<if test="status != null and status != ''">
+				AND status = #{status}
+			</if>
+		</where>
+		order by model_id
+	</select>
+
+	<select id="selectModelConfigByModelId" parameterType="Long" resultMap="AiModelConfigResult">
+		<include refid="selectModelConfigVo"/>
+		where model_id = #{modelId}
+	</select>
+
+	<select id="selectDefaultModelConfig" resultMap="AiModelConfigResult">
+		<include refid="selectModelConfigVo"/>
+		where is_default = '1' and status = '0' limit 1
+	</select>
+
+	<insert id="insertModelConfig" parameterType="AiModelConfig" useGeneratedKeys="true" keyProperty="modelId">
+		insert into ai_model_config(
+			<if test="configKey != null and configKey != ''">config_key,</if>
+			<if test="modelName != null and modelName != ''">model_name,</if>
+			<if test="provider != null and provider != ''">provider,</if>
+			<if test="baseUrl != null and baseUrl != ''">base_url,</if>
+			<if test="apiKey != null">api_key,</if>
+			<if test="model != null and model != ''">model,</if>
+			<if test="systemPrompt != null">system_prompt,</if>
+			<if test="temperature != null">temperature,</if>
+			<if test="maxTokens != null">max_tokens,</if>
+			<if test="maxMessages != null">max_messages,</if>
+			<if test="timeoutSeconds != null">timeout_seconds,</if>
+			<if test="supportsThinking != null and supportsThinking != ''">supports_thinking,</if>
+			<if test="isDefault != null and isDefault != ''">is_default,</if>
+			<if test="status != null and status != ''">status,</if>
+			<if test="createBy != null and createBy != ''">create_by,</if>
+			<if test="remark != null and remark != ''">remark,</if>
+			create_time
+		)values(
+			<if test="configKey != null and configKey != ''">#{configKey},</if>
+			<if test="modelName != null and modelName != ''">#{modelName},</if>
+			<if test="provider != null and provider != ''">#{provider},</if>
+			<if test="baseUrl != null and baseUrl != ''">#{baseUrl},</if>
+			<if test="apiKey != null">#{apiKey},</if>
+			<if test="model != null and model != ''">#{model},</if>
+			<if test="systemPrompt != null">#{systemPrompt},</if>
+			<if test="temperature != null">#{temperature},</if>
+			<if test="maxTokens != null">#{maxTokens},</if>
+			<if test="maxMessages != null">#{maxMessages},</if>
+			<if test="timeoutSeconds != null">#{timeoutSeconds},</if>
+			<if test="supportsThinking != null and supportsThinking != ''">#{supportsThinking},</if>
+			<if test="isDefault != null and isDefault != ''">#{isDefault},</if>
+			<if test="status != null and status != ''">#{status},</if>
+			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			<if test="remark != null and remark != ''">#{remark},</if>
+			sysdate()
+		)
+	</insert>
+
+	<update id="updateModelConfig" parameterType="AiModelConfig">
+		update ai_model_config
+		<set>
+			<if test="configKey != null and configKey != ''">config_key = #{configKey},</if>
+			<if test="modelName != null and modelName != ''">model_name = #{modelName},</if>
+			<if test="provider != null and provider != ''">provider = #{provider},</if>
+			<if test="baseUrl != null and baseUrl != ''">base_url = #{baseUrl},</if>
+			<if test="apiKey != null">api_key = #{apiKey},</if>
+			<if test="model != null and model != ''">model = #{model},</if>
+			<if test="systemPrompt != null">system_prompt = #{systemPrompt},</if>
+			<if test="temperature != null">temperature = #{temperature},</if>
+			<if test="maxTokens != null">max_tokens = #{maxTokens},</if>
+			<if test="maxMessages != null">max_messages = #{maxMessages},</if>
+			<if test="timeoutSeconds != null">timeout_seconds = #{timeoutSeconds},</if>
+			<if test="supportsThinking != null and supportsThinking != ''">supports_thinking = #{supportsThinking},</if>
+			<if test="isDefault != null and isDefault != ''">is_default = #{isDefault},</if>
+			<if test="status != null and status != ''">status = #{status},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			update_time = sysdate()
+		</set>
+		where model_id = #{modelId}
+	</update>
+
+	<update id="resetDefaultFlag">
+		update ai_model_config set is_default = '0', update_by = #{operName}, update_time = sysdate() where is_default = '1'
+	</update>
+
+	<delete id="deleteModelConfigByModelIds" parameterType="Long">
+		delete from ai_model_config where model_id in
+		<foreach collection="array" item="modelId" open="(" separator="," close=")">
+			#{modelId}
+		</foreach>
+	</delete>
+
+</mapper>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qiluo.system.mapper.SysModuleMenuMapper">
+
+	<resultMap type="SysModuleMenu" id="SysModuleMenuResult">
+		<result property="moduleId" column="module_id" />
+		<result property="menuId"   column="menu_id"   />
+	</resultMap>
+
+	<select id="checkMenuExistModule" resultType="Integer">
+		select count(1) from sys_module_menu where menu_id = #{menuId}
+	</select>
+
+	<select id="selectMenuIdsByModuleId" parameterType="Long" resultType="Long">
+		select menu_id from sys_module_menu where module_id = #{moduleId}
+	</select>
+
+	<select id="selectAllModuleMenus" resultMap="SysModuleMenuResult">
+		select module_id, menu_id from sys_module_menu
+	</select>
+
+	<delete id="deleteModuleMenuByModuleId" parameterType="Long">
+		delete from sys_module_menu where module_id = #{moduleId}
+	</delete>
+
+	<delete id="deleteModuleMenuByModuleIds" parameterType="Long">
+		delete from sys_module_menu where module_id in
+		<foreach collection="array" item="moduleId" open="(" separator="," close=")">
+			#{moduleId}
+		</foreach>
+	</delete>
+
+	<insert id="batchModuleMenu">
+		insert into sys_module_menu(module_id, menu_id) values
+		<foreach item="item" index="index" collection="list" separator=",">
+			(#{item.moduleId},#{item.menuId})
+		</foreach>
+	</insert>
+
+</mapper>

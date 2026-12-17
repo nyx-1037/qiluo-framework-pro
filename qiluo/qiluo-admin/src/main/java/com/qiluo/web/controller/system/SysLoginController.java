@@ -1,0 +1,198 @@
+package com.qiluo.web.controller.system;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import com.qiluo.common.annotation.Anonymous;
+import com.qiluo.common.annotation.RateLimiter;
+import com.qiluo.common.enums.LimitType;
+import com.qiluo.common.constant.Constants;
+import com.qiluo.common.core.domain.AjaxResult;
+import com.qiluo.common.core.domain.entity.SysMenu;
+import com.qiluo.common.core.domain.entity.SysUser;
+import com.qiluo.common.core.domain.model.LoginBody;
+import com.qiluo.common.core.domain.model.LoginUser;
+import com.qiluo.common.core.text.Convert;
+import com.qiluo.common.utils.DateUtils;
+import com.qiluo.common.utils.SecurityUtils;
+import com.qiluo.common.utils.StringUtils;
+import com.qiluo.framework.web.service.SysLoginService;
+import com.qiluo.framework.web.service.SysPermissionService;
+import com.qiluo.framework.web.service.TokenService;
+import com.qiluo.system.domain.SysTenant;
+import com.qiluo.system.service.ISysConfigService;
+import com.qiluo.system.service.ISysMenuService;
+import com.qiluo.system.service.ISysServiceModuleService;
+import com.qiluo.system.service.ISysTenantService;
+
+/**
+ * 登录验证
+ * 
+ * @author qiluo
+ */
+@RestController
+public class SysLoginController
+{
+    @Autowired
+    private SysLoginService loginService;
+
+    @Autowired
+    private ISysMenuService menuService;
+
+    @Autowired
+    private SysPermissionService permissionService;
+
+    @Autowired
+    private TokenService tokenService;
+
+    @Autowired
+    private ISysConfigService configService;
+
+    @Autowired
+    private ISysServiceModuleService moduleService;
+
+    @Autowired
+    private ISysTenantService tenantService;
+
+    /**
+     * 站点公开配置（匿名可读；登录页/注册页据此渲染站点名、标签页标题与注册入口）
+     *
+     * @return siteName/siteTitle/registerEnabled/captchaEnabled
+     */
+    @Anonymous
+    @GetMapping("/site/config")
+    public AjaxResult siteConfig()
+    {
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("siteName", configService.selectConfigByKey("sys.site.name"));
+        ajax.put("siteTitle", configService.selectConfigByKey("sys.site.title"));
+        ajax.put("registerEnabled", "true".equals(configService.selectConfigByKey("sys.account.registerEnabled")));
+        ajax.put("captchaEnabled", "true".equals(configService.selectConfigByKey("sys.account.captchaEnabled")));
+        return ajax;
+    }
+
+    /**
+     * 登录方法
+     *
+     * @param loginBody 登录信息
+     * @return 结果
+     */
+    @RateLimiter(limitType = LimitType.IP)
+    @PostMapping("/login")
+    public AjaxResult login(@RequestBody LoginBody loginBody)
+    {
+        AjaxResult ajax = AjaxResult.success();
+        // 生成令牌
+        String token = loginService.login(loginBody.getUsername(), loginBody.getPassword(), loginBody.getCode(),
+                loginBody.getUuid());
+        ajax.put(Constants.TOKEN, token);
+        return ajax;
+    }
+
+    /**
+     * 获取用户信息
+     * 
+     * @return 用户信息
+     */
+    @GetMapping("getInfo")
+    public AjaxResult getInfo()
+    {
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        SysUser user = loginUser.getUser();
+        // 角色集合
+        Set<String> roles = permissionService.getRolePermission(user);
+        // 权限集合
+        Set<String> permissions = permissionService.getMenuPermission(user);
+        if (!loginUser.getPermissions().equals(permissions))
+        {
+            loginUser.setPermissions(permissions);
+            tokenService.refreshToken(loginUser);
+        }
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("user", user);
+        ajax.put("roles", roles);
+        ajax.put("permissions", permissions);
+        // 服务模块授权状态（前端据此渲染侧边栏未开通锁标与首次使用开通弹窗）
+        ajax.put("modules", moduleService.selectUserModuleList(user.getUserId(), user.isAdmin()));
+        ajax.put("isDefaultModifyPwd", initPasswordIsModify(user.getPwdUpdateDate()));
+        ajax.put("isPasswordExpired", passwordIsExpiration(user.getPwdUpdateDate()));
+        // 多租户分级与视角（02 契约 §3.5，纯增量字段，旧前端忽略即可）
+        boolean isSuperAdmin = SecurityUtils.isAdmin(loginUser.getUserId());
+        ajax.put("isSuperAdmin", isSuperAdmin);
+        // 会话角色含预置全局角色 company_admin（服务端计算下发，前端不自判——ADR-07）
+        ajax.put("isCompanyAdmin", roles.contains(Constants.COMPANY_ADMIN_ROLE_KEY));
+        ajax.put("viewTenantId", loginUser.getViewTenantId());
+        ajax.put("tenant", buildTenantBrief(isSuperAdmin ? loginUser.getViewTenantId() : loginUser.getTenantId()));
+        return ajax;
+    }
+
+    /**
+     * 构建 getInfo.tenant 概要（{tenantId, tenantName, tenantCode, status}）：
+     * 非超管=归属租户；超管切视角=视角租户；超管未切视角/租户不存在=null（前端显示"平台全量视角"）
+     *
+     * @param tenantId 上下文租户ID（可空）
+     * @return 概要 AjaxResult 或 null
+     */
+    private AjaxResult buildTenantBrief(Long tenantId)
+    {
+        if (tenantId == null)
+        {
+            return null;
+        }
+        SysTenant tenant = tenantService.selectTenantById(tenantId);
+        if (tenant == null)
+        {
+            return null;
+        }
+        AjaxResult brief = new AjaxResult();
+        brief.put("tenantId", tenant.getTenantId());
+        brief.put("tenantName", tenant.getTenantName());
+        brief.put("tenantCode", tenant.getTenantCode());
+        brief.put("status", tenant.getStatus());
+        return brief;
+    }
+
+    /**
+     * 获取路由信息
+     *
+     * @return 路由信息
+     */
+    @GetMapping("getRouters")
+    public AjaxResult getRouters()
+    {
+        Long userId = SecurityUtils.getUserId();
+        List<SysMenu> menus = menuService.selectMenuTreeByUserId(userId);
+        // 服务模块键标注（最近祖先绑定）：路由 meta 携带 moduleKey，前端识别未开通模块
+        moduleService.annotateModuleKey(menus);
+        return AjaxResult.success(menuService.buildMenus(menus));
+    }
+    
+    // 检查初始密码是否提醒修改
+    public boolean initPasswordIsModify(Date pwdUpdateDate)
+    {
+        Integer initPasswordModify = Convert.toInt(configService.selectConfigByKey("sys.account.initPasswordModify"));
+        return initPasswordModify != null && initPasswordModify == 1 && pwdUpdateDate == null;
+    }
+
+    // 检查密码是否过期
+    public boolean passwordIsExpiration(Date pwdUpdateDate)
+    {
+        Integer passwordValidateDays = Convert.toInt(configService.selectConfigByKey("sys.account.passwordValidateDays"));
+        if (passwordValidateDays != null && passwordValidateDays > 0)
+        {
+            if (StringUtils.isNull(pwdUpdateDate))
+            {
+                // 如果从未修改过初始密码，直接提醒过期
+                return true;
+            }
+            Date nowDate = DateUtils.getNowDate();
+            return DateUtils.differentDaysByMillisecond(nowDate, pwdUpdateDate) > passwordValidateDays;
+        }
+        return false;
+    }
+}

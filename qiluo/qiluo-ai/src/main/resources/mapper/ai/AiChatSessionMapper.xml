@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qiluo.ai.mapper.AiChatSessionMapper">
+
+	<resultMap type="AiChatSession" id="AiChatSessionResult">
+		<id     property="sessionId"   column="session_id"   />
+		<result property="userId"      column="user_id"      />
+		<result property="title"       column="title"        />
+		<result property="modelId"     column="model_id"     />
+		<result property="createBy"    column="create_by"    />
+		<result property="createTime"  column="create_time"  />
+		<result property="updateBy"    column="update_by"    />
+		<result property="updateTime"  column="update_time"  />
+	</resultMap>
+
+	<sql id="selectSessionVo">
+        select session_id, user_id, title, model_id, create_by, create_time, update_by, update_time
+        from ai_chat_session
+    </sql>
+
+	<select id="selectSessionListByUserId" parameterType="Long" resultMap="AiChatSessionResult">
+		<include refid="selectSessionVo"/>
+		where user_id = #{userId}
+		order by update_time desc, session_id desc
+	</select>
+
+	<select id="selectSessionBySessionId" parameterType="Long" resultMap="AiChatSessionResult">
+		<include refid="selectSessionVo"/>
+		where session_id = #{sessionId}
+	</select>
+
+	<insert id="insertSession" parameterType="AiChatSession" useGeneratedKeys="true" keyProperty="sessionId">
+		insert into ai_chat_session(
+			<if test="userId != null">user_id,</if>
+			<if test="title != null and title != ''">title,</if>
+			<if test="modelId != null">model_id,</if>
+			<if test="createBy != null and createBy != ''">create_by,</if>
+			create_time, update_time
+		)values(
+			<if test="userId != null">#{userId},</if>
+			<if test="title != null and title != ''">#{title},</if>
+			<if test="modelId != null">#{modelId},</if>
+			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			sysdate(), sysdate()
+		)
+	</insert>
+
+	<update id="updateSession" parameterType="AiChatSession">
+		update ai_chat_session
+		<set>
+			<if test="title != null and title != ''">title = #{title},</if>
+			<if test="modelId != null">model_id = #{modelId},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where session_id = #{sessionId}
+	</update>
+
+	<delete id="deleteSessionBySessionIds" parameterType="Long">
+		delete from ai_chat_session where session_id in
+		<foreach collection="array" item="sessionId" open="(" separator="," close=")">
+			#{sessionId}
+		</foreach>
+	</delete>
+
+	<select id="selectSessionCount" resultType="int">
+		select count(1) from ai_chat_session
+	</select>
+
+</mapper>

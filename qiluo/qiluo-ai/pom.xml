@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.qiluo</groupId>
+        <artifactId>qiluo</artifactId>
+        <version>3.9.1</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>qiluo-ai</artifactId>
+
+    <description>
+        AI 模块：LangChain4j 集成、动态模型配置、会话与消息持久化、流式对话
+    </description>
+
+    <dependencies>
+
+        <!-- 通用工具-->
+        <dependency>
+            <groupId>com.qiluo</groupId>
+            <artifactId>qiluo-common</artifactId>
+        </dependency>
+
+        <!-- LangChain4j OpenAI 兼容模型（覆盖 DeepSeek/通义兼容/智谱/Kimi/Ollama 等） -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+        </dependency>
+
+        <!-- Spring MVC（流式对话 SseEmitter） -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+        </dependency>
+
+    </dependencies>
+</project>

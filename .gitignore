@@ -1,0 +1,7 @@
+# 本地开发工具 / IDE 配置目录（不提交到开源仓库）
+.qoder/
+.qoder-cn/
+.zcode/
+.expert-team/
+.idea/
+.vscode/
